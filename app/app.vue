@@ -1,9 +1,10 @@
 <template>
   <div>
-    <AppHeader />
-
-    <main style="padding: 20px">
+    <NuxtLayout>
       <NuxtPage />
-    </main>
+    </NuxtLayout>
+
+    <UNotifications />
+    <UModals />
   </div>
 </template>
