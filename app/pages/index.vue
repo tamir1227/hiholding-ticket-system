@@ -1,183 +1,138 @@
 <script setup lang="ts">
 import type { TableColumn } from "@nuxt/ui";
-import { h, resolveComponent } from "vue";
 
-const UBadge = resolveComponent("UBadge");
-const page = ref(5);
-
-type Payment = {
-  Office: string;
+const router = useRouter();
+const colorMode = useColorMode();
+function toggleTheme() {
+  colorMode.preference = colorMode.value === "dark" ? "light" : "dark";
+}
+// Define TypeScript interface
+interface Ticket {
   id: string;
-  date: string;
-  status: "paid" | "failed" | "refunded";
-  email: string;
-};
+  cdate: string;
+  title: string;
+  User: {
+    name: string;
+    email: string;
+  } | null;
+  status: "OPEN" | "CLOSED";
+}
 
-const data = ref<Payment[]>([
-  {
-    Office: "Борлуулалтын алба",
-    id: "673149",
-    date: "2024-03-11T15:30:00",
-    status: "paid",
-    email: "james.anderson@example.com",
-  },
-  {
-    Office: "Техникийн тусламжийн алба",
-    id: "4599",
-    date: "2024-03-11T10:10:00",
-    status: "failed",
-    email: "mia.white@example.com",
-  },
-  {
-    Office: "Борлуулалтын алба",
-    id: "4598",
-    date: "2024-03-11T08:50:00",
-    status: "refunded",
-    email: "william.brown@example.com",
-  },
-  {
-    Office: "Борлуулалтын алба",
-    id: "4597",
-    date: "2024-03-10T19:45:00",
-    status: "paid",
-    email: "emma.davis@example.com",
-  },
-  {
-    Office: "Техникийн тусламжийн алба",
-    id: "4596",
-    date: "2024-03-10T15:55:00",
-    status: "paid",
-    email: "ethan.harris@example.com",
-  },
-]);
-
-const columns: TableColumn<Payment>[] = [
-  {
-    accessorKey: "id",
-    header: "#",
-    cell: ({ row }) => `#${row.getValue("id")}`,
-  },
-  {
-    accessorKey: "date",
-    header: "Date",
-    cell: ({ row }) => {
-      return new Date(row.getValue("date")).toLocaleString("en-US", {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
-    },
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => {
-      const color = {
-        paid: "success" as const,
-        failed: "error" as const,
-        refunded: "neutral" as const,
-      }[row.getValue("status") as string];
-
-      return h(UBadge, { class: "capitalize", variant: "subtle", color }, () =>
-        row.getValue("status")
-      );
-    },
-  },
-
-  {
-    accessorKey: "Office",
-    header: () =>
-      h("div", { class: "text-left font-bold text-gray-700" }, "Алба / Оффис"),
-    cell: ({ row }) => {
-      const officeName = row.getValue("Office") as string;
-      const isSales = officeName?.includes("Борлуулалт");
-      return h(
-        "div",
-        {
-          class: "text-left font-medium py-1 px-2 rounded-md transition-colors",
-        },
-        officeName
-      );
-    },
-  },
-  {
-    accessorKey: "email",
-    header: "Email",
-  },
+// 1. Define columns using Nuxt UI v4 (TanStack Table API)
+const columns: TableColumn<Ticket>[] = [
+  { accessorKey: "id", header: "#" },
+  { accessorKey: "cdate", header: "Огноо" },
+  { accessorKey: "title", header: "Гарчиг" },
+  { accessorKey: "User", header: "Үүсгэсэн" },
+  { accessorKey: "status", header: "Төлөв" },
 ];
+
+// 2. Fetch from backend
+const { data: tickets, status: fetchStatus } = await useFetch<Ticket[]>(
+  "http://localhost:5001/api/ticket",
+  {
+    transform: (data: any) => data || [],
+    lazy: true,
+  }
+);
+
+// 3. Search and pagination state
+const globalFilter = ref("");
+const page = ref(1);
+
+// 4. Row click handler
+function onRowSelect(e: Event, row: any) {
+  router.push(`/requests/${row.original.id}`);
+}
 </script>
 
 <template>
-  <div class="p-6">
-    <div class="mb-4 flex justify-start">
+  <UButton
+    icon="i-lucide-moon"
+    @click="toggleTheme"
+    variant="ghost"
+    color="secondary"
+  />
+  <div class="p-8 space-y-6 bg-white min-h-screen">
+    <div class="flex justify-start">
       <UButton
-        to="/my-request"
+        to="/create"
         label="Тусламжийн хүсэлт нээх"
         icon="i-lucide-plus"
         size="md"
-        class="bg-[#1a73e8] hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-md"
+        color="primary"
       />
-    </div>
-  </div>
-  <div class="p-6">
-    <div class="mb-4 flex justify-end">
-      <UInput placeholder="Search..." />
-    </div>
-  </div>
-  <div class="space-y-1">
-    <h1 class="text-[32px] font-normal text-[#333333]">
-      Миний тусламжийн хүсэлтүүд
-    </h1>
-    <div class="flex gap-4">
-      <UButton
-        icon="i-lucide-shopping-bag"
-        label="Харах"
-        variant="ghost"
-        class="font-normal text-gray-500 hover:text-gray-900"
-      />
-      <UFieldGroup>
-        <UButton color="neutral" variant="subtle" label="Бүгд" />
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-chevron-down"
-        />
-      </UFieldGroup>
     </div>
 
-    <nav class="flex text-[13px] text-gray-400 space-x-1">
-      <span>Үндсэн хуудас</span>
-      <span>/</span>
-      <span>Хэрэглэгчийн систем</span>
-      <span>/</span>
-      <span class="text-gray-500">Тусламжийн хүсэлтүүд</span>
-    </nav>
-  </div>
-  <UTable :data="data" :columns="columns" class="flex-1" />
-  <div class="flex gap-4">
-    <UButton
-      icon="i-lucide-shopping-bag"
-      label="Хүснэгтэд"
-      variant="ghost"
-      class="font-normal text-gray-500 hover:text-gray-900"
-    />
-    <UFieldGroup>
-      <UButton color="neutral" variant="subtle" label="10" />
-      <UButton color="neutral" variant="outline" icon="i-lucide-chevron-down" />
-    </UFieldGroup>
-    <UButton
-      icon="i-lucide-shopping-bag"
-      label="Мөр харуулах"
-      variant="ghost"
-      class="font-normal text-gray-500 hover:text-gray-900"
-    />
-    <UPagination
-      v-model:page="page"
-      show-edges
-      :sibling-count="1"
-      :total="100"
-    />
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <h1 class="text-[32px] text-[#333]">Миний хүсэлтүүд</h1>
+      <UInput
+        v-model="globalFilter"
+        placeholder="Хайх..."
+        icon="i-lucide-search"
+        class="w-64"
+      />
+    </div>
+
+    <div class="border rounded-lg overflow-hidden border-gray-200">
+      <UTable
+        ref="table"
+        :data="tickets || []"
+        :columns="columns"
+        :loading="fetchStatus === 'pending'"
+        class="w-full bg-white"
+        :ui="{
+          th: 'bg-[#1a73e8] text-white font-semibold',
+          td: 'py-3',
+          tr: 'cursor-pointer hover:bg-gray-50',
+        }"
+        @select="onRowSelect"
+      >
+        <!-- FIXED: Changed from #cdate-data to #cdate-cell -->
+        <template #cdate-cell="{ row }">
+          <span class="text-gray-600 text-sm">
+            {{ new Date(row.getValue("cdate")).toLocaleDateString("mn-MN") }}
+          </span>
+        </template>
+
+        <!-- FIXED: Changed from #User-data to #User-cell -->
+        <template #User-cell="{ row }">
+          <div v-if="row.original.User" class="flex flex-col">
+            <span class="font-medium text-gray-900">
+              {{ row.original.User.name }}
+            </span>
+            <span class="text-xs text-gray-500">
+              {{ row.original.User.email }}
+            </span>
+          </div>
+          <span v-else class="text-gray-400 text-sm">Unknown</span>
+        </template>
+
+        <!-- FIXED: Changed from #status-data to #status-cell -->
+        <template #status-cell="{ row }">
+          <UBadge
+            size="xs"
+            :color="row.getValue('status') === 'OPEN' ? 'success' : 'neutral'"
+            variant="subtle"
+            class="capitalize"
+          >
+            {{ row.getValue("status") === "OPEN" ? "Нээлттэй" : "Хаагдсан" }}
+          </UBadge>
+        </template>
+      </UTable>
+
+      <!-- Empty state -->
+      <!-- <div
+        v-if="tickets.length === 0 && fetchStatus !== 'pending'"
+        class="p-8 text-center text-gray-500"
+      >
+        Илэрц олдсонгүй
+      </div> -->
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex justify-end pt-4">
+      <UPagination v-model:page="page" :items-per-pge="10" :total="100" />
+    </div>
   </div>
 </template>

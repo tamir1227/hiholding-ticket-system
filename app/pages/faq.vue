@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-4xl mx-auto">
+  <div class="w-full p-4">
     <div class="mb-8 text-center">
       <h1 class="text-3xl font-bold text-gray-900 mb-2">Түгээмэл асуултууд</h1>
       <p class="text-gray-500">
@@ -15,20 +15,6 @@
         class="divide-y divide-gray-100"
       />
     </UCard>
-
-    <div
-      class="mt-8 text-center bg-blue-50 rounded-xl p-6 border border-blue-100"
-    >
-      <h3 class="font-semibold text-blue-900 mb-2">
-        Асуултынхаа хариуг олсонгүй юу?
-      </h3>
-      <p class="text-blue-700/80 text-sm mb-4">
-        Бид танд туслахад бэлэн байна.
-      </p>
-      <UButton to="/help/create" color="primary" icon="i-lucide-message-circle">
-        Тусламжийн хүсэлт нээх
-      </UButton>
-    </div>
   </div>
 </template>
 

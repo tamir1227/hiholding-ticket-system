@@ -1,128 +1,108 @@
 <script setup lang="ts">
-// Tab-уудын тохиргоо
-const items = [
-  {
-    slot: "login",
-    label: "Нэвтрэх",
-  },
-  {
-    slot: "register",
-    label: "Бүртгүүлэх",
-  },
-];
+import type { FormSubmitEvent } from "@nuxt/ui";
+import { reactive, ref } from "vue";
+import { z } from "zod";
 
-// Нэвтрэх хэсгийн дата
-const loginData = reactive({
-  email: "",
-  password: "",
+definePageMeta({
+  layout: "auth",
 });
 
-// Бүртгүүлэх хэсгийн дата (Энийг дутуу бичсэнээс болж алдаа гарч магадгүй байсан)
-const registerData = reactive({
-  name: "",
-  email: "",
-  password: "",
-  phone: "",
+const { login } = useAuth(); // Logout энд хэрэггүй
+const toast = useToast();
+
+// Login дээрх Tab-ны нэр (Header-ийн items-тэй хольж болохгүй)
+const tabItems = [{ slot: "login", label: "Нэвтрэх" }];
+
+const rememberMe = ref(false);
+const isRegisterModalOpen = ref(false);
+
+const loginSchema = z.object({
+  phone: z
+    .string()
+    .min(1, "Утасны дугаар шаардлагатай")
+    .regex(/^[0-9]{8}$/, "Утасны дугаар 8 оронтой байх ёстой"),
+  password: z
+    .string()
+    .min(1, "Нууц үг шаардлагатай")
+    .min(6, "Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой"),
 });
 
-// Submit хийх үед ажиллах функц
-const handleLogin = () => {
-  console.log("Login:", loginData);
-};
+type LoginForm = z.output<typeof loginSchema>;
 
-const handleRegister = () => {
-  console.log("Register:", registerData);
+const loginData = reactive<LoginForm>({
+  phone: "99109210",
+  password: "123456",
+});
+
+const handleLogin = async (event: FormSubmitEvent<LoginForm>) => {
+  try {
+    if (event.data.phone !== "99109210" || event.data.password !== "123456") {
+      toast.add({
+        title: "Алдаа гарлаа",
+        description: "Утасны дугаар эсвэл нууц үг буруу байна",
+        color: "error",
+      });
+      return;
+    }
+    await login({ name: "Бүртгэл", phone: event.data.phone, role: "admin" });
+    toast.add({
+      title: "Амжилттай",
+      description: "Та амжилттай нэвтэрлээ",
+      color: "success",
+    });
+    await navigateTo("/", { replace: true });
+  } catch (error: any) {
+    toast.add({
+      title: "Алдаа гарлаа",
+      description: error?.message || "Нэвтрэх үед алдаа гарлаа",
+      color: "error",
+    });
+  }
 };
 </script>
 
 <template>
   <div class="flex justify-center items-center min-h-[80vh] py-10">
     <UCard class="w-full max-w-md">
-      <div class="mb-6 text-center">
+      <div class="mb-8 text-center">
         <h1 class="text-2xl font-bold text-gray-900">Тавтай морилно уу</h1>
-        <p class="text-gray-500 text-sm mt-1">
-          Системд нэвтрэх эсвэл шинээр бүртгүүлнэ үү.
-        </p>
+        <p class="text-gray-500 text-sm mt-2">Системд нэвтрэх үү.</p>
       </div>
 
-      <UTabs :items="items" class="w-full">
-        <template #login="{ item }">
-          <UCard class="mt-4">
-            <div class="space-y-4">
-              <UFormGroup label="И-мэйл хаяг" required>
+      <UTabs :items="tabItems" class="w-full">
+        <template #login>
+          <div class="mt-6">
+            <UForm
+              :state="loginData"
+              :schema="loginSchema"
+              @submit="handleLogin"
+              class="space-y-6"
+            >
+              <UFormField label="Утасны дугаар" name="phone" required>
                 <UInput
-                  v-model="loginData.email"
-                  icon="i-lucide-mail"
-                  placeholder="name@example.com"
+                  v-model="loginData.phone"
+                  icon="i-lucide-phone"
+                  placeholder="99119911"
+                  type="tel"
                 />
-              </UFormGroup>
+              </UFormField>
 
-              <UFormGroup label="Нууц үг" required>
+              <UFormField label="Нууц үг" name="password" required>
                 <UInput
                   v-model="loginData.password"
                   type="password"
                   icon="i-lucide-lock"
                   placeholder="********"
                 />
-                <div class="text-right mt-1">
-                  <UButton
-                    variant="link"
-                    :padded="false"
-                    to="/forgot-password"
-                    size="xs"
-                  >
-                    Нууц үгээ мартсан уу?
-                  </UButton>
-                </div>
-              </UFormGroup>
+              </UFormField>
 
-              <UButton block @click="handleLogin" color="primary">
-                Нэвтрэх
-              </UButton>
-            </div>
-          </UCard>
-        </template>
+              <div class="flex items-center justify-between">
+                <UCheckbox v-model="rememberMe" label="Намайг сана" />
+              </div>
 
-        <template #register="{ item }">
-          <UCard class="mt-4">
-            <div class="space-y-4">
-              <UFormGroup label="Таны нэр" required>
-                <UInput
-                  v-model="registerData.name"
-                  icon="i-lucide-user"
-                  placeholder="Бат-Эрдэнэ"
-                />
-              </UFormGroup>
-
-              <UFormGroup label="Утасны дугаар" required>
-                <UInput
-                  v-model="registerData.phone"
-                  icon="i-lucide-phone"
-                  placeholder="9911xxxx"
-                />
-              </UFormGroup>
-
-              <UFormGroup label="И-мэйл хаяг" required>
-                <UInput
-                  v-model="registerData.email"
-                  icon="i-lucide-mail"
-                  placeholder="name@example.com"
-                />
-              </UFormGroup>
-
-              <UFormGroup label="Нууц үг зохиох" required>
-                <UInput
-                  v-model="registerData.password"
-                  type="password"
-                  icon="i-lucide-lock"
-                />
-              </UFormGroup>
-
-              <UButton block variant="solid" @click="handleRegister">
-                Бүртгүүлэх
-              </UButton>
-            </div>
-          </UCard>
+              <UButton block type="submit" color="primary"> Нэвтрэх </UButton>
+            </UForm>
+          </div>
         </template>
       </UTabs>
     </UCard>

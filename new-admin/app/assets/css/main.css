@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+/* Хэрэв стиль уншихгүй хэвээр байвал 'app' хавтсыг зааж өгнө */
+@source "../../app";
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  /* Цагаан дэвсгэрийг солих хугацааг хязгааргүй уртасгаж байна */
+  transition: background-color 5000s ease-in-out 0s;
+  /* Текстийн өнгийг таны загварын өнгөөр солино */
+  -webkit-text-fill-color: inherit !important;
+}

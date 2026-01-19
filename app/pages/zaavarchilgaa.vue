@@ -3,7 +3,7 @@
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto py-8">
+  <div class="w-full p-4">
     <div class="mb-8">
       <h1 class="text-3xl font-bold text-gray-900">Зааварчилгаа</h1>
       <p class="text-gray-500 mt-2">

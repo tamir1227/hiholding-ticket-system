@@ -1,10 +1,16 @@
+<script setup lang="ts">
+// Хэрэв auto-import ажиллахгүй бол гараар дуудаж өгнө
+import { useColorMode } from "#imports";
+
+const colorMode = useColorMode();
+colorMode.preference = "light";
+</script>
+
 <template>
-  <div>
+  <UApp>
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
-
-    <UNotifications />
-    <UModals />
-  </div>
+  </UApp>
+  <UColorModeSwitch />
 </template>
