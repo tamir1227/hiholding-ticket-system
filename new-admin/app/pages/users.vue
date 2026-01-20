@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 
+// 1. COMPOSABLE ДУУДАХ
+const { companies } = useCompanies() // Global state-ээс компаниудаа авна
+
 const isOpen = ref(false)
 
 // Define user type
@@ -33,7 +36,7 @@ const columns: TableColumn<User>[] = [
   },
 ]
 
-// User data
+// User data (Жишээ өгөгдөл)
 const users = ref<User[]>([
   {
     id: 1,
@@ -47,11 +50,18 @@ const users = ref<User[]>([
     name: 'Дорж',
     email: 'dorj@example.com',
     role: 'User',
-    company: 'HiCargo',
+    company: 'HiCargo', // Жишээ: Компанийн нэрээр хадгалж байна
   },
 ])
 
-const companyOptions = ref(['ZeroOne', 'HiCargo', 'HiBox'])
+// 2. COMPANY OPTIONS -ийг ДИНАМИК БОЛГОХ
+// Өмнөх hardcoded array-г устгаад computed болгоно.
+// Бидний user data дээр компани нь НЭРЭЭРЭЭ (string) байгаа тул
+// object-оос зөвхөн name-ийг нь салгаж авч байна.
+const companyOptions = computed(() => {
+  return companies.value.map((c) => c.name)
+})
+
 const roleOptions = ref(['Admin', 'User'])
 
 // Filter state
@@ -142,7 +152,6 @@ const items = (row: any) => [
 
 <template>
   <div class="p-6 space-y-6">
-    <!-- Header section -->
     <div class="flex items-center justify-between">
       <div>
         <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
@@ -160,7 +169,6 @@ const items = (row: any) => [
       />
     </div>
 
-    <!-- Filters Section -->
     <UCard>
       <div class="space-y-4">
         <div class="flex items-center justify-between">
@@ -177,7 +185,6 @@ const items = (row: any) => [
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- Search Input -->
           <UInput
             v-model="searchQuery"
             icon="i-heroicons-magnifying-glass"
@@ -185,7 +192,6 @@ const items = (row: any) => [
             size="md"
           />
 
-          <!-- Role Filter -->
           <USelectMenu
             v-model="selectedRole"
             :items="[null, ...roleOptions]"
@@ -199,7 +205,6 @@ const items = (row: any) => [
             </template>
           </USelectMenu>
 
-          <!-- Company Filter -->
           <USelectMenu
             v-model="selectedCompany"
             :items="[null, ...companyOptions]"
@@ -214,7 +219,6 @@ const items = (row: any) => [
           </USelectMenu>
         </div>
 
-        <!-- Results count -->
         <div class="flex items-center justify-between text-sm text-muted">
           <span>{{ filteredUsers.length }} хэрэглэгч олдлоо</span>
           <span v-if="hasActiveFilters" class="text-xs">
@@ -230,7 +234,6 @@ const items = (row: any) => [
       </div>
     </UCard>
 
-    <!-- Table Card -->
     <UCard :ui="{ body: 'p-0' }">
       <UTable :data="filteredUsers" :columns="columns">
         <template #role-cell="{ row }">
@@ -251,7 +254,6 @@ const items = (row: any) => [
           </UDropdownMenu>
         </template>
 
-        <!-- Empty state when no results -->
         <template #empty>
           <div class="flex flex-col items-center justify-center py-12">
             <UIcon
@@ -275,11 +277,9 @@ const items = (row: any) => [
       </UTable>
     </UCard>
 
-    <!-- Modal -->
     <UModal v-model:open="isOpen" title="Шинэ хэрэглэгч бүртгэх">
       <template #body>
         <form @submit.prevent="saveUser" autocomplete="off" class="space-y-5">
-          <!-- Fake fields for autocomplete prevention -->
           <input
             type="text"
             name="fakeusernameremembered"

@@ -1,38 +1,33 @@
 <script setup lang="ts">
 import { z } from "zod";
+import type { FormSubmitEvent } from "#ui/types";
 
-definePageMeta({
-  middleware: "auth",
-});
-
-const { user } = useAuth();
-const toast = useToast();
+const user = useUserProfile();
+const loading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
-// 1. SCHEMA UPDATE: Албан тушаал (position) нэмсэн
-const schema = z.object({
-  name: z.string().min(2, "Нэр дор хаяж 2 үсэгтэй байх ёстой"),
-  position: z.string().optional(), // Заавал биш байж болно, эсвэл .min(2) гэж болно
-  email: z
-    .string()
-    .email("И-мэйл хаяг буруу байна")
-    .optional()
-    .or(z.literal("")),
-  phone: z.string().min(8, "Утасны дугаар буруу"),
-});
-
-// 2. STATE UPDATE: Албан тушаалын анхны утга
 const state = reactive({
-  name: user.value?.name || "",
-  position: user.value?.position || "", // Database-ээс ирсэн утга эсвэл хоосон
-  email: user.value?.email || "",
-  phone: user.value?.phone || "",
-  avatar: user.value?.avatar || null,
+  name: user.value.name,
+  jobTitle: user.value.jobTitle,
+  email: user.value.email,
+  phone: user.value.phone,
+  avatar: user.value.avatar,
 });
 
-const avatarPreview = ref(state.avatar);
+// 1. SCHEME-ийг сайжруулах (Алдаа гарахгүйн тулд зөөлрүүлэх)
+const schema = z.object({
+  name: z.string().min(1, "Нэр оруулах шаардлагатай"),
+  email: z.string().email("Имэйл хаяг буруу байна"),
+  // null эсвэл хоосон мөр байж болно гэж зааж өгөх
+  jobTitle: z.string().nullable().optional().or(z.literal("")),
+  phone: z.string().optional().or(z.literal("")),
+  // Avatar-ийг validation-д оруулахгүй ч schema-д байлгах (алдаа гарахаас сэргийлнэ)
+  avatar: z.any().optional(),
+});
 
-const triggerFileInput = () => {
+type Schema = z.output<typeof schema>;
+
+const openFilePicker = () => {
   fileInput.value?.click();
 };
 
@@ -40,187 +35,181 @@ const onFileChange = (event: Event) => {
   const input = event.target as HTMLInputElement;
   if (input.files && input.files[0]) {
     const file = input.files[0];
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      avatarPreview.value = e.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-    toast.add({
-      title: "Зураг сонгогдлоо",
-      description: "Хадгалах товчийг дарж баталгаажуулна уу.",
-      color: "info",
-    });
+    state.avatar = URL.createObjectURL(file);
   }
 };
 
-const onSubmit = async () => {
+async function onSubmit(event: FormSubmitEvent<Schema>) {
+  loading.value = true;
   try {
-    // API дуудахдаа state.position-ийг хамт явуулна
-    console.log("Submitting:", { ...state, avatar: avatarPreview.value });
+    await new Promise((resolve) => setTimeout(resolve, 800));
 
-    toast.add({
-      title: "Амжилттай",
-      description: "Мэдээлэл хадгалагдлаа",
-      color: "success",
-    });
-  } catch (error) {
-    toast.add({ title: "Алдаа", description: "Алдаа гарлаа", color: "error" });
+    user.value.name = event.data.name;
+    user.value.email = event.data.email;
+    // jobTitle null ирвэл хоосон мөр болгох
+    user.value.jobTitle = event.data.jobTitle || "";
+    user.value.avatar = state.avatar;
+
+    // Хэрэв утасны дугаарыг бас хадгалдаг бол:
+    if (event.data.phone) user.value.phone = event.data.phone;
+
+    alert("Мэдээлэл амжилттай шинэчлэгдлээ!");
+  } catch (e) {
+    console.error("Error saving:", e);
+  } finally {
+    loading.value = false;
   }
-};
+}
+
+// 2. АЛДАА ГАРВАЛ ХАРАХ ФУНКЦ
+function onError(event: any) {
+  console.log("Validation Errors:", event.errors);
+  alert("Мэдээлэл дутуу эсвэл буруу байна! (Console харна уу)");
+}
 </script>
 
 <template>
-  <div class="max-w-5xl mx-auto py-10 px-4 sm:px-6">
+  <div class="max-w-5xl mx-auto py-10 px-4">
+    <input
+      ref="fileInput"
+      type="file"
+      class="hidden"
+      accept="image/*"
+      @change="onFileChange"
+    />
+
     <div class="mb-8">
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
         Хувийн мэдээлэл
       </h1>
-      <p class="mt-2 text-gray-500 dark:text-gray-400">
+      <p class="text-gray-500 dark:text-gray-400 mt-1">
         Таны профайл зураг болон ажлын мэдээлэл
       </p>
     </div>
 
     <UCard
       :ui="{
-        background: 'bg-white dark:bg-gray-900',
+        body: { padding: 'p-0' },
         ring: 'ring-1 ring-gray-200 dark:ring-gray-800',
-        body: { padding: 'p-0 sm:p-0' },
       }"
-      class="overflow-hidden"
     >
-      <UForm
-        :schema="schema"
-        :state="state"
-        @submit="onSubmit"
-        class="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-gray-200 dark:divide-gray-800"
+      <div
+        class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-800"
       >
         <div
-          class="md:col-span-4 p-8 flex flex-col items-center justify-center bg-gray-50/50 dark:bg-gray-900/50"
+          class="lg:col-span-4 p-8 flex flex-col items-center justify-center text-center bg-gray-50/50 dark:bg-gray-900/50"
         >
-          <div class="relative group">
+          <div class="relative group mb-6">
             <UAvatar
-              :src="avatarPreview"
+              :src="state.avatar"
               :alt="state.name"
               size="3xl"
-              class="w-32 h-32 text-2xl bg-primary-100 text-primary-600 ring-4 ring-white dark:ring-gray-800 shadow-lg"
-              :ui="{ rounded: 'rounded-full' }"
+              imgClass="object-cover ring-4 ring-white dark:ring-gray-800 shadow-lg"
             />
-            <div
-              class="absolute bottom-0 right-0 bg-white dark:bg-gray-800 rounded-full p-1.5 shadow-md border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-              @click="triggerFileInput"
-            >
-              <UIcon
-                name="i-heroicons-camera"
-                class="w-5 h-5 text-gray-600 dark:text-gray-300"
-              />
-            </div>
+            <UButton
+              icon="i-heroicons-camera"
+              size="xs"
+              color="gray"
+              variant="solid"
+              class="absolute bottom-0 right-0 rounded-full cursor-pointer"
+              @click="openFilePicker"
+            />
           </div>
 
-          <div class="mt-4 text-center">
-            <h3 class="font-bold text-lg text-gray-900 dark:text-white">
-              {{ state.name }}
-            </h3>
-            <p
-              class="text-sm font-medium text-primary-600 dark:text-primary-400 mt-1"
-            >
-              {{ state.position || "Албан тушаалгүй" }}
-            </p>
-            <p class="text-xs text-gray-500">{{ user?.role || "Хэрэглэгч" }}</p>
-          </div>
+          <h3 class="text-xl font-bold text-gray-900 dark:text-white">
+            {{ state.name }}
+          </h3>
 
-          <div class="mt-6 w-full px-4">
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700 dark:bg-primary-900/50 dark:text-primary-400 mt-2"
+          >
+            {{ state.jobTitle || "Албан тушаалгүй" }}
+          </span>
+
+          <div class="mt-6 w-full max-w-xs">
             <UButton
               block
-              color="white"
-              variant="solid"
               label="Зураг солих"
+              variant="outline"
+              color="gray"
               icon="i-heroicons-photo"
-              @click="triggerFileInput"
-            />
-            <input
-              type="file"
-              ref="fileInput"
-              class="hidden"
-              accept="image/*"
-              @change="onFileChange"
+              @click="openFilePicker"
             />
           </div>
         </div>
 
-        <div class="md:col-span-8 p-8">
-          <div class="mb-6">
-            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-1">
+        <div class="lg:col-span-8 p-8 bg-white dark:bg-gray-900">
+          <div class="mb-6 border-b border-gray-100 dark:border-gray-800 pb-4">
+            <h4 class="text-lg font-semibold text-gray-900 dark:text-white">
               Үндсэн мэдээлэл
-            </h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400">
-              Системд бүртгэлтэй мэдээллээ шинэчлэх
-            </p>
+            </h4>
           </div>
 
-          <div class="space-y-6 max-w-lg">
-            <div class="grid grid-cols-1 gap-6">
-              <UFormField label="Нэр" name="name" required>
+          <UForm
+            :schema="schema"
+            :state="state"
+            class="space-y-6"
+            @submit="onSubmit"
+            @error="onError"
+          >
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <UFormGroup label="Нэр" name="name" required>
                 <UInput
                   v-model="state.name"
                   icon="i-heroicons-user"
-                  placeholder="Таны бүтэн нэр"
+                  size="lg"
                 />
-              </UFormField>
+              </UFormGroup>
 
-              <UFormField label="Албан тушаал" name="position">
+              <UFormGroup label="Албан тушаал" name="jobTitle">
                 <UInput
-                  v-model="state.position"
+                  v-model="state.jobTitle"
                   icon="i-heroicons-briefcase"
-                  placeholder="Жишээ: Ахлах менежер"
+                  placeholder="Жишээ: Менежер"
+                  size="lg"
                 />
-              </UFormField>
+              </UFormGroup>
             </div>
 
-            <UDivider class="my-2" />
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <UFormField
-                label="Утасны дугаар"
-                name="phone"
-                help="Өөрчлөх боломжгүй"
-              >
+              <UFormGroup label="Утасны дугаар" name="phone">
                 <UInput
                   v-model="state.phone"
                   icon="i-heroicons-phone"
                   disabled
-                  color="gray"
-                  variant="outline"
-                  class="bg-gray-50 dark:bg-gray-800"
+                  size="lg"
+                  :ui="{
+                    base: 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400',
+                  }"
                 />
-              </UFormField>
+              </UFormGroup>
 
-              <UFormField label="И-мэйл хаяг" name="email">
+              <UFormGroup label="И-мэйл хаяг" name="email" required>
                 <UInput
                   v-model="state.email"
                   icon="i-heroicons-envelope"
                   placeholder="mail@example.com"
+                  size="lg"
                 />
-              </UFormField>
+              </UFormGroup>
             </div>
 
             <div
-              class="pt-6 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-3"
+              class="pt-6 mt-4 flex items-center justify-end gap-3 border-t border-gray-100 dark:border-gray-800"
             >
+              <UButton label="Буцах" variant="ghost" color="gray" size="md" />
               <UButton
-                type="button"
-                variant="ghost"
-                color="gray"
-                @click="navigateTo('/')"
-              >
-                Буцах
-              </UButton>
-              <UButton type="submit" color="primary" icon="i-heroicons-check">
-                Өөрчлөлтийг хадгалах
-              </UButton>
+                type="submit"
+                label="Өөрчлөлтийг хадгалах"
+                icon="i-heroicons-check"
+                :loading="loading"
+                color="primary"
+                size="md"
+              />
             </div>
-          </div>
+          </UForm>
         </div>
-      </UForm>
+      </div>
     </UCard>
   </div>
 </template>

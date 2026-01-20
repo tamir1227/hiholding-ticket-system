@@ -7,6 +7,7 @@ definePageMeta({
 })
 
 const toast = useToast()
+const router = useRouter()
 const loading = ref(false)
 const showPassword = ref(false)
 
@@ -25,14 +26,21 @@ const state = reactive({
   password: '',
 })
 
-// Assuming you have a login composable or function
-// If not, you can remove this line and handle login directly in onSubmit
-// const { login } = useAuth()
-
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   loading.value = true
   try {
-    // Check credentials
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    toast.add({ title: 'Амжилттай нэвтэрлээ', color: 'success' })
+    router.push('/')
+  } catch (error) {
+    console.error(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleLogin = async (event: FormSubmitEvent<LoginForm>) => {
+  try {
     if (event.data.phone !== '86614686' || event.data.password !== '12345678') {
       toast.add({
         title: 'Алдаа гарлаа',
@@ -41,29 +49,19 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       })
       return
     }
-
-    // Simulate API call or perform actual login
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-
-    // If you have a login function, call it here
-    // await login({ name: 'Бүртгэл', phone: event.data.phone, role: 'admin' })
-
+    await login({ name: 'Бүртгэл', phone: event.data.phone, role: 'admin' })
     toast.add({
-      title: 'Амжилттай нэвтэрлээ',
+      title: 'Амжилттай',
       description: 'Та амжилттай нэвтэрлээ',
       color: 'success',
     })
-
     await navigateTo('/', { replace: true })
-  } catch (error) {
+  } catch (error: any) {
     toast.add({
       title: 'Алдаа гарлаа',
-      description:
-        error instanceof Error ? error.message : 'Нэвтрэх үед алдаа гарлаа',
+      description: error?.message || 'Нэвтрэх үед алдаа гарлаа',
       color: 'error',
     })
-  } finally {
-    loading.value = false
   }
 }
 </script>
@@ -71,7 +69,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 <template>
   <div class="flex justify-center items-center min-h-[80vh] py-10">
     <div class="flex items-center justify-center p-8 w-full">
-      <div class="w-full max-w-md space-y-10">
+      <div class="w-full max-w-md space-y-8">
         <div class="text-center">
           <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
             Админ нэвтрэх
@@ -90,25 +88,23 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UFormGroup
             label="Утасны дугаар"
             name="phone"
-            size="xl"
-            class="w-full"
+            size="lg"
+            class="w-full py-4"
           >
             <UInput
               v-model="state.phone"
               leading-icon="i-heroicons-phone"
               placeholder="9911****"
               autofocus
-              size="xl"
-              class="w-full"
+              class="w-full py-4"
             />
           </UFormGroup>
 
-          <UFormGroup label="Нууц үг" name="password" size="xl" class="w-full">
+          <UFormGroup label="Нууц үг" name="password" size="lg" class="w-full">
             <UInput
               v-model="state.password"
               :type="showPassword ? 'text' : 'password'"
               placeholder="••••••••"
-              size="xl"
               class="w-full"
               :trailing-icon="
                 showPassword ? 'i-heroicons-eye-slash' : 'i-heroicons-eye'
@@ -118,7 +114,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             />
           </UFormGroup>
 
-          <div class="flex items-center justify-between text-sm py-2">
+          <div class="flex items-center justify-between text-sm py-3.5">
             <UCheckbox label="Намайг сана" name="remember" />
             <a href="#" class="text-primary font-medium hover:underline">
               Нууц үг мартсан?
@@ -128,9 +124,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UButton
             type="submit"
             block
-            size="xl"
+            size="lg"
             :loading="loading"
-            class="w-full font-bold"
+            class="w-full"
           >
             Нэвтрэх
           </UButton>

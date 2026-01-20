@@ -3,7 +3,14 @@ import type { DropdownMenuItem } from "@nuxt/ui";
 
 const route = useRoute();
 const router = useRouter();
-const { user, logout } = useAuth(); // useAuth ашиглана
+
+// ӨӨРЧЛӨЛТ 1: useAuth-аас зөвхөн logout функцийг авна.
+// user-ийг эндээс авахгүй, учир нь бид useUserProfile-ийг ашиглана.
+const { logout } = useAuth();
+
+// ӨӨРЧЛӨЛТ 2: user хувьсагчийг Global State буюу useUserProfile-тай холбоно.
+// Ингэснээр Profile хуудсанд нэр/зураг солиход энд шууд өөрчлөгдөнө.
+const user = useUserProfile();
 
 // Нэвтэрсэн үед харагдах цэс
 const dropdownItems = computed<DropdownMenuItem[][]>(() => [
@@ -11,7 +18,7 @@ const dropdownItems = computed<DropdownMenuItem[][]>(() => [
     {
       label: user.value?.name || user.value?.phone || "Хэрэглэгч",
       slot: "account",
-      type: "label",
+      disabled: true, // Label учраас дарагдахгүй болгох
     },
   ],
   [
@@ -31,16 +38,15 @@ const dropdownItems = computed<DropdownMenuItem[][]>(() => [
   ],
 ]);
 
-// Зүүн талын цэс
+// Зүүн талын цэс (Хэвээрээ)
 const menuItems = [
   {
     id: 1,
-    title: "Тусламжийн хүсэлт илгээх",
+    title: "Ticket үүсгэх",
     icon: "i-lucide-plus-circle",
     to: "/create",
   },
-  { id: 2, title: "Илгээсэн хүсэлтүүд", icon: "i-lucide-list", to: "/" },
-  { id: 3, title: "Ирсэн хүсэлтүүд", icon: "i-lucide-inbox", to: "/incoming" },
+  { id: 2, title: "Ticket жагсаалт", icon: "i-lucide-list", to: "/" },
   {
     id: 4,
     title: "Зааварчилгаа",
@@ -55,7 +61,7 @@ const menuItems = [
   },
 ];
 
-// Display name - shows name or phone as fallback
+// Display name
 const displayName = computed(() => {
   return user.value?.name || user.value?.phone || "Бүртгэл";
 });
@@ -79,15 +85,21 @@ const displayName = computed(() => {
             variant="ghost"
             :label="displayName"
             trailing-icon="i-heroicons-chevron-down-20-solid"
-            icon="i-lucide-user-circle"
-          />
+          >
+            <template #leading>
+              <UAvatar :src="user.avatar" :alt="user.name" size="2xs" />
+            </template>
+          </UButton>
 
           <template #account="{ item }">
-            <div class="text-left w-full">
-              <p class="text-xs text-gray-500">Нэвтэрсэн</p>
-              <p class="font-medium text-gray-900 dark:text-white truncate">
-                {{ item.label }}
-              </p>
+            <div class="text-left w-full flex items-center gap-2">
+              <UAvatar :src="user.avatar" size="xs" />
+              <div>
+                <p class="text-xs text-gray-500">Нэвтэрсэн</p>
+                <p class="font-medium text-gray-900 dark:text-white truncate">
+                  {{ item.label }}
+                </p>
+              </div>
             </div>
           </template>
         </UDropdownMenu>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { SelectMenuItem } from "@nuxt/ui";
 import { ref } from "vue";
 import { z } from "zod";
 
@@ -12,11 +11,7 @@ interface PriorityOption {
 }
 const fileInputRef = ref<any>(null);
 
-const companies = ref<SelectMenuItem[]>([
-  { label: "HiCargo LLC", id: 1, value: "hicargo" },
-  { label: "HiBox System", id: 2, value: "hibox" },
-  { label: "Zero-One Tech", value: "Zero-One", id: 3 },
-]);
+// "companies" хувьсагчийг хасав
 
 const priorities: any[] = [
   {
@@ -44,19 +39,19 @@ const priorities: any[] = [
 
 const config = useRuntimeConfig();
 
+// Schema-аас target_company-г хасав
 const schema = z.object({
-  target_company: z.any().refine((val) => val && val.id, "Компани сонгоно уу"),
   priority: z.any().refine((val) => val && val.id, "Төрөл сонгоно уу"),
   subject: z.string().min(3, "Гарчиг оруулна уу"),
   message: z.string().min(10, "Тайлбар багадаа 10 тэмдэгт"),
 });
 
+// State-ээс target_company-г хасав
 const state = ref({
   fullName: "Батаа",
   email: "asd@gmail.com",
   subject: "",
   message: "",
-  target_company: undefined,
   priority: undefined,
 });
 
@@ -124,28 +119,8 @@ const onSubmit = async () => {
         </div>
 
         <div class="p-6 space-y-6">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <UFormField
-              label="Байгууллага"
-              name="target_company"
-              required
-              class="lg:col-span-1"
-            >
-              <USelectMenu
-                v-model="state.target_company"
-                :items="companies"
-                placeholder="Байгууллага сонгох..."
-                class="w-full"
-                icon="i-lucide-building-2"
-              />
-            </UFormField>
-
-            <UFormField
-              label="Хүсэлтийн төрөл"
-              name="priority"
-              required
-              class="lg:col-span-1"
-            >
+          <div class="w-full sm:w-1/2 lg:w-1/4">
+            <UFormField label="Хүсэлтийн төрөл" name="priority" required>
               <USelectMenu
                 v-model="state.priority"
                 :items="priorities"

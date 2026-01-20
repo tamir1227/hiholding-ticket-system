@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-
+const user = useUserProfile()
 const router = useRouter()
 
 const links = [
@@ -19,6 +19,11 @@ const links = [
     label: 'Хэрэглэгчид',
     icon: 'i-heroicons-users',
     to: '/users',
+  },
+  {
+    label: 'Байгууллага', // Шинэ цэс
+    icon: 'i-heroicons-building-office', // Тохирох айкон (building-office, building-library гэх мэт байж болно)
+    to: '/organizations', // Шилжих зам
   },
 ]
 
@@ -69,31 +74,20 @@ const userDropdownItems = ref<DropdownMenuItem[][]>([
             :content="{ align: 'end', side: 'top' }"
             class="w-full"
           >
-            <div
-              class="flex items-center gap-3 px-2 py-2 w-full hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg cursor-pointer transition-colors"
-            >
-              <UAvatar
-                src="https://avatars.githubusercontent.com/u/739984?v=4"
-                size="sm"
-              />
-              <div class="text-sm truncate flex-1 text-left">
-                <p class="font-medium text-gray-900 dark:text-white">Админ</p>
-                <p class="text-xs text-gray-500">admin@zeroone.mn</p>
-              </div>
-              <UIcon
-                name="i-heroicons-ellipsis-vertical"
-                class="text-gray-400"
-              />
-            </div>
+            <div class="flex items-center gap-3 px-4 py-3">
+              <UAvatar :src="user.avatar" :alt="user.name" size="sm" />
 
-            <template #account="{ item }">
-              <div class="text-left w-full">
-                <p class="text-xs text-gray-500">Нэвтэрсэн хаяг</p>
-                <p class="font-medium text-gray-900 dark:text-white truncate">
-                  {{ item.label }}
-                </p>
+              <div class="flex flex-col">
+                <span
+                  class="text-sm font-semibold text-gray-900 dark:text-white"
+                >
+                  {{ user.name }}
+                </span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ user.email }}
+                </span>
               </div>
-            </template>
+            </div>
           </UDropdownMenu>
         </div>
       </div>

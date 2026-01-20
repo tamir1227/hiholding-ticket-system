@@ -71,7 +71,7 @@ const handleLogin = async (event: FormSubmitEvent<LoginForm>) => {
 
       <UTabs :items="tabItems" class="w-full">
         <template #login>
-          <div class="mt-6">
+          <UCard class="mt-6">
             <UForm
               :state="loginData"
               :schema="loginSchema"
@@ -102,7 +102,7 @@ const handleLogin = async (event: FormSubmitEvent<LoginForm>) => {
 
               <UButton block type="submit" color="primary"> Нэвтрэх </UButton>
             </UForm>
-          </div>
+          </UCard>
         </template>
       </UTabs>
     </UCard>

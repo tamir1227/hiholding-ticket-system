@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-// 1. TYPES - Төрлүүдийг маш тодорхой зааж өгөх
+// 1. TYPES
 type RequestStatus = 'Pending' | 'Approved' | 'Rejected'
 
 interface RequestInfo {
@@ -22,8 +22,8 @@ interface TicketMessage {
   initials: string
   text: string
   footer?: string
-  time: string // <-- Энэ дутуу байсан
-  isSupport: boolean // <-- Энэ дутуу байсан
+  time: string
+  isSupport: boolean
   file?: {
     name: string
     url: string
@@ -35,7 +35,6 @@ interface TicketMessage {
 // 2. ROUTING & DATA
 const route = useRoute()
 const router = useRouter()
-// ID-г зөв хөрвүүлэх (NaN бол 101-ийг авна)
 const currentId = Number(route.params.id) || 101
 
 const requestDatabase = ref<RequestInfo[]>([
@@ -57,16 +56,17 @@ const requestDatabase = ref<RequestInfo[]>([
     status: 'Approved',
     Company: 'HiBox',
   },
-  // ... бусад өгөгдөл
 ])
 
-// 3. COMPUTED & LOGIC
+// 3. MODAL STATES
+const isApproveModalOpen = ref(false)
+const isRejectModalOpen = ref(false)
+
+// 4. COMPUTED & LOGIC
 const currentRequest = computed(() => {
   return requestDatabase.value.find((r) => r.id === currentId)
 })
 
-// UCard-ийн UI тохиргоог тусад нь гаргаж 'any' гэж зааснаар
-// TypeScript-ийн "padding does not exist" алдааг арилгана.
 const cardUiConfig = {
   body: { padding: 'p-0' },
   header: { padding: 'p-4 sm:p-6' },
@@ -86,7 +86,6 @@ const messages = ref<TicketMessage[]>([
   },
 ])
 
-// Initial user message logic
 if (currentRequest.value) {
   messages.value.push({
     id: 2,
@@ -149,15 +148,14 @@ const handleFileSelect = (event: Event) => {
 const sendReply = () => {
   if (!replyText.value.trim() && !selectedFile.value) return
 
-  // АЛДАА ЗАСАЛТ: TicketMessage интерфейсийн бүх талбарыг бөглөх
   const newMessage: TicketMessage = {
     id: Date.now(),
     author: 'Admin Support',
     role: 'Support Team',
     initials: 'AD',
     text: replyText.value,
-    time: new Date().toLocaleString(), // <-- Missing property fixed
-    isSupport: true, // <-- Missing property fixed
+    time: new Date().toLocaleString(),
+    isSupport: true,
     footer: 'Хүндэтгэсэн, Support Team',
   }
 
@@ -175,6 +173,45 @@ const sendReply = () => {
   replyText.value = ''
   selectedFile.value = null
   if (fileInput.value) fileInput.value.value = ''
+}
+
+// Modal Actions
+const handleApprove = () => {
+  if (currentRequest.value) {
+    currentRequest.value.status = 'Approved'
+
+    // Add system message
+    messages.value.push({
+      id: Date.now(),
+      author: 'Admin Support',
+      role: 'Support Team',
+      initials: 'AD',
+      text: 'Таны хүсэлтийг зөвшөөрлөө. Баярлалаа!',
+      time: new Date().toLocaleString(),
+      isSupport: true,
+      footer: 'Хүндэтгэсэн, Support Team',
+    })
+  }
+  isApproveModalOpen.value = false
+}
+
+const handleReject = () => {
+  if (currentRequest.value) {
+    currentRequest.value.status = 'Rejected'
+
+    // Add system message
+    messages.value.push({
+      id: Date.now(),
+      author: 'Admin Support',
+      role: 'Support Team',
+      initials: 'AD',
+      text: 'Уучлаарай, таны хүсэлтийг цуцалсан.',
+      time: new Date().toLocaleString(),
+      isSupport: true,
+      footer: 'Хүндэтгэсэн, Support Team',
+    })
+  }
+  isRejectModalOpen.value = false
 }
 </script>
 
@@ -229,6 +266,7 @@ const sendReply = () => {
               variant="soft"
               size="sm"
               icon="i-heroicons-check"
+              @click="isApproveModalOpen = true"
               >Зөвшөөрөх</UButton
             >
             <UButton
@@ -237,6 +275,7 @@ const sendReply = () => {
               variant="soft"
               size="sm"
               icon="i-heroicons-x-mark"
+              @click="isRejectModalOpen = true"
               >Цуцлах</UButton
             >
           </div>
@@ -398,5 +437,69 @@ const sendReply = () => {
     </UCard>
 
     <div v-else class="text-center p-10 text-gray-500">Хүсэлт олдсонгүй.</div>
+
+    <UModal v-model:open="isApproveModalOpen" title="Хүсэлт зөвшөөрөх">
+      <template #body>
+        <div class="p-6 text-center">
+          <UIcon
+            name="i-heroicons-check-circle"
+            class="w-12 h-12 text-green-500 mx-auto mb-4"
+          />
+          <p class="text-gray-700 dark:text-gray-300">
+            Та <strong>{{ currentRequest?.user }}</strong
+            >-ийн хүсэлтийг зөвшөөрөхдөө итгэлтэй байна уу?
+          </p>
+        </div>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full justify-center gap-3">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            label="Буцах"
+            @click="isApproveModalOpen = false"
+          />
+          <UButton
+            color="success"
+            icon="i-heroicons-check"
+            label="Зөвшөөрөх"
+            @click="handleApprove"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="isRejectModalOpen" title="Хүсэлт цуцлах">
+      <template #body>
+        <div class="p-6 text-center">
+          <UIcon
+            name="i-heroicons-exclamation-triangle"
+            class="w-12 h-12 text-red-500 mx-auto mb-4"
+          />
+          <p class="text-gray-700 dark:text-gray-300">
+            Та <strong>{{ currentRequest?.user }}</strong
+            >-ийн хүсэлтийг цуцлахдаа итгэлтэй байна уу?
+          </p>
+        </div>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full justify-center gap-3">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            label="Буцах"
+            @click="isRejectModalOpen = false"
+          />
+          <UButton
+            color="error"
+            icon="i-heroicons-x-mark"
+            label="Цуцлах"
+            @click="handleReject"
+          />
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
