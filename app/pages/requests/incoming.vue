@@ -64,7 +64,12 @@ const searchQuery = computed({
 
 const selectedStatus = computed({
   get: () => (route.query.status as Request['status']) || null,
-  set: (value) => updateQuery({ status: value || undefined }),
+  set: (v: any) => {
+    const statusValue = typeof v === 'object' && v !== null ? v.value : v
+
+    // URL-аа шинэчилнэ
+    updateQuery({ status: statusValue || undefined })
+  },
 })
 
 const selectedCompany = computed({
@@ -92,7 +97,7 @@ const statusOptions = [
   { label: 'Хүлээгдэж буй', value: 'Pending' },
   { label: 'Зөвшөөрсөн', value: 'Approved' },
   { label: 'Цуцалсан', value: 'Rejected' },
-]
+] as any
 
 const companyOptions = ['HiCargo', 'HiBox', 'Zero-One']
 
@@ -223,9 +228,9 @@ const handleAction = (id: number, newStatus: Request['status']) => {
 
             <USelectMenu
               v-model="selectedStatus"
-              :items="statusOptions"
-              option-attribute="label"
-              value-attribute="value"
+              :items="statusOptions as any"
+              option-attribute="value"
+              value-attribute="label"
               placeholder="Төлөв сонгох"
               class="w-full"
               nullable

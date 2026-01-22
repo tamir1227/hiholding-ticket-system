@@ -1,70 +1,68 @@
 <script setup lang="ts">
-import { z } from "zod";
-import type { FormSubmitEvent } from "#ui/types";
+import type { FormSubmitEvent } from '#ui/types'
+import { z } from 'zod'
 
-const user = useUserProfile();
-const loading = ref(false);
-const fileInput = ref<HTMLInputElement | null>(null);
+// 1. GLOBAL STATE ДУУДАХ
+// (Хэрэв танд composables/useUserProfile.ts байхгүй бол өмнөх алхмыг хараарай)
+const user = useUserProfile()
 
+const loading = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+
+// 2. FORM STATE ҮҮСГЭХ
+// User-ийн одоогийн мэдээллийг хуулж авна.
+// Ингэснээр бичиж байх үед Sidebar шууд өөрчлөгдөхгүй, харин Forms доторх Preview өөрчлөгдөнө.
 const state = reactive({
   name: user.value.name,
   jobTitle: user.value.jobTitle,
   email: user.value.email,
   phone: user.value.phone,
-  avatar: user.value.avatar,
-});
+  avatar: user.value.avatar, // Зургийг мөн энд авна
+})
 
-// 1. SCHEME-ийг сайжруулах (Алдаа гарахгүйн тулд зөөлрүүлэх)
+// Баталгаажуулалт
 const schema = z.object({
-  name: z.string().min(1, "Нэр оруулах шаардлагатай"),
-  email: z.string().email("Имэйл хаяг буруу байна"),
-  // null эсвэл хоосон мөр байж болно гэж зааж өгөх
-  jobTitle: z.string().nullable().optional().or(z.literal("")),
-  phone: z.string().optional().or(z.literal("")),
-  // Avatar-ийг validation-д оруулахгүй ч schema-д байлгах (алдаа гарахаас сэргийлнэ)
-  avatar: z.any().optional(),
-});
+  name: z.string().min(1, 'Нэр оруулах шаардлагатай'),
+  jobTitle: z.string().optional(),
+  email: z.string().email('Имэйл хаяг буруу байна'),
+  phone: z.string(),
+})
 
-type Schema = z.output<typeof schema>;
+type Schema = z.output<typeof schema>
 
+// Зураг сонгох цонх нээх
 const openFilePicker = () => {
-  fileInput.value?.click();
-};
+  fileInput.value?.click()
+}
 
+// Зураг сонгогдох үед
 const onFileChange = (event: Event) => {
-  const input = event.target as HTMLInputElement;
+  const input = event.target as HTMLInputElement
   if (input.files && input.files[0]) {
-    const file = input.files[0];
-    state.avatar = URL.createObjectURL(file);
-  }
-};
-
-async function onSubmit(event: FormSubmitEvent<Schema>) {
-  loading.value = true;
-  try {
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
-    user.value.name = event.data.name;
-    user.value.email = event.data.email;
-    // jobTitle null ирвэл хоосон мөр болгох
-    user.value.jobTitle = event.data.jobTitle || "";
-    user.value.avatar = state.avatar;
-
-    // Хэрэв утасны дугаарыг бас хадгалдаг бол:
-    if (event.data.phone) user.value.phone = event.data.phone;
-
-    alert("Мэдээлэл амжилттай шинэчлэгдлээ!");
-  } catch (e) {
-    console.error("Error saving:", e);
-  } finally {
-    loading.value = false;
+    const file = input.files[0]
+    // Зөвхөн PREVIEW хэсэгт харуулах түр зураг
+    state.avatar = URL.createObjectURL(file)
   }
 }
 
-// 2. АЛДАА ГАРВАЛ ХАРАХ ФУНКЦ
-function onError(event: any) {
-  console.log("Validation Errors:", event.errors);
-  alert("Мэдээлэл дутуу эсвэл буруу байна! (Console харна уу)");
+// ХАДГАЛАХ ТОВЧ ДАРАХ ҮЕД
+async function onSubmit(event: FormSubmitEvent<Schema>) {
+  loading.value = true
+  try {
+    // API дуудлага хийх (дуурайлгах)
+    await new Promise((resolve) => setTimeout(resolve, 800))
+
+    // 3. GLOBAL STATE РУУ ХАДГАЛАХ (Энэ үед л Sidebar болон бусад газар өөрчлөгдөнө)
+    user.value.name = event.data.name
+    user.value.email = event.data.email
+    user.value.jobTitle = event.data.jobTitle || ''
+    user.value.avatar = state.avatar // Шинэ зургийг хадгална
+
+    // Амжилттай болсон мэдэгдэл
+    alert('Мэдээлэл амжилттай шинэчлэгдлээ!')
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -89,8 +87,8 @@ function onError(event: any) {
 
     <UCard
       :ui="{
-        body: { padding: 'p-0' },
-        ring: 'ring-1 ring-gray-200 dark:ring-gray-800',
+        root: 'ring-1 ring-gray-200 dark:ring-gray-800',
+        body: 'p-0',
       }"
     >
       <div
@@ -109,7 +107,7 @@ function onError(event: any) {
             <UButton
               icon="i-heroicons-camera"
               size="xs"
-              color="gray"
+              color="neutral"
               variant="solid"
               class="absolute bottom-0 right-0 rounded-full cursor-pointer"
               @click="openFilePicker"
@@ -123,7 +121,7 @@ function onError(event: any) {
           <span
             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700 dark:bg-primary-900/50 dark:text-primary-400 mt-2"
           >
-            {{ state.jobTitle || "Албан тушаалгүй" }}
+            {{ state.jobTitle || 'Албан тушаалгүй' }}
           </span>
 
           <div class="mt-6 w-full max-w-xs">
@@ -131,7 +129,7 @@ function onError(event: any) {
               block
               label="Зураг солих"
               variant="outline"
-              color="gray"
+              color="secondary"
               icon="i-heroicons-photo"
               @click="openFilePicker"
             />
@@ -150,7 +148,6 @@ function onError(event: any) {
             :state="state"
             class="space-y-6"
             @submit="onSubmit"
-            @error="onError"
           >
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <UFormGroup label="Нэр" name="name" required>
@@ -197,7 +194,13 @@ function onError(event: any) {
             <div
               class="pt-6 mt-4 flex items-center justify-end gap-3 border-t border-gray-100 dark:border-gray-800"
             >
-              <UButton label="Буцах" variant="ghost" color="gray" size="md" />
+              <UButton
+                label="Буцах"
+                variant="ghost"
+                color="secondary"
+                size="md"
+                to="/"
+              />
               <UButton
                 type="submit"
                 label="Өөрчлөлтийг хадгалах"

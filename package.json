@@ -1,23 +1,33 @@
 {
-  "name": "tamir",
-  "type": "module",
+  "name": "new-admin",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev",
-    "generate": "nuxt generate",
+    "dev": "nuxt dev --port 3001",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@iconify-json/lucide": "^1.2.82",
+    "@iconify-json/simple-icons": "^1.2.63",
     "@nuxt/ui": "^4.3.0",
+    "@prisma/client": "^7.2.0",
+    "bcrypt": "^6.0.0",
+    "chart.js": "^4.5.1",
     "nuxt": "^4.2.2",
-    "tailwindcss": "^4.1.18",
-    "vue": "^3.5.26",
-    "vue-router": "^4.6.4",
+    "prisma": "^7.2.0",
+    "vue-chartjs": "^5.3.3",
     "zod": "^4.3.5"
   },
   "devDependencies": {
-    "@nuxt/content": "3.0.0-alpha.8"
-  }
+    "@nuxt/eslint": "^1.12.1",
+    "@types/bcrypt": "^6.0.0",
+    "eslint": "^9.39.2",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.2.1"
+  },
+  "packageManager": "pnpm@10.26.1"
 }
