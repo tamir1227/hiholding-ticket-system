@@ -27,32 +27,27 @@ ChartJS.register(
 // --- 1. Дээд талын картуудын өгөгдөл ---
 const stats = [
   {
-    title: 'Хэрэглэгчид',
+    title: 'Нийт хүсэлт',
     count: '1',
-    icon: 'i-heroicons-user-solid',
+    icon: 'i-heroicons-star-solid',
     bgColor: 'bg-blue-500',
     textColor: 'text-blue-500',
   },
   {
-    title: 'Нийт хүсэлт',
+    title: 'Ирсэн хүсэлт',
     count: '1',
-    icon: 'i-heroicons-star-solid',
+    icon: 'i-heroicons-folder-open-solid',
     bgColor: 'bg-green-500',
     textColor: 'text-green-500',
+    to: '/requests/my-requests',
   },
   {
-    title: 'Шийдэгдсэн',
+    title: 'Миний хүсэлтүүд',
     count: '1',
     icon: 'i-heroicons-folder-open-solid',
     bgColor: 'bg-orange-400', // Зурагтай илүү төстэй өнгө
     textColor: 'text-orange-400',
-  },
-  {
-    title: 'Хүлээгдэж буй',
-    count: '0',
-    icon: 'i-heroicons-exclamation-triangle-solid',
-    bgColor: 'bg-red-500',
-    textColor: 'text-red-500',
+    to: '/requests/incoming',
   },
 ]
 
@@ -151,8 +146,15 @@ const chartOptions = {
           <UIcon :name="item.icon" class="text-6xl opacity-40" />
         </div>
 
-        <div
-          class="bg-white dark:bg-gray-800 px-4 py-3 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center"
+        <component
+          :is="item.to ? 'RouterLink' : 'div'"
+          :to="item.to"
+          :class="[
+            'bg-white dark:bg-gray-800 px-4 py-3 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center',
+            item.to
+              ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition'
+              : '',
+          ]"
         >
           <span :class="['text-sm font-medium', item.textColor]">
             View Details
@@ -161,7 +163,7 @@ const chartOptions = {
             name="i-heroicons-arrow-right-circle-solid"
             :class="['text-xl', item.textColor]"
           />
-        </div>
+        </component>
       </div>
     </div>
 
@@ -177,7 +179,7 @@ const chartOptions = {
         </div>
       </template>
 
-      <div class="p-6 height: 400px;">
+      <div class="p-6 h-[400px]">
         <Line :data="chartData" :options="chartOptions as any" />
       </div>
     </UCard>

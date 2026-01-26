@@ -2,12 +2,20 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 const user = useUserProfile()
 const router = useRouter()
+const cookie = useCookie('user-data')
 
-const links = [
+const loggedUser: any = computed(() => cookie.value ?? null)
+
+const userLinks = [
   {
     label: 'Хянах самбар',
     icon: 'i-heroicons-home',
     to: '/',
+  },
+  {
+    label: 'Ticket үүсгэх',
+    icon: 'i-heroicons-plus',
+    to: '/requests/create',
   },
   {
     label: 'Ирсэн хүсэлтүүд',
@@ -15,6 +23,14 @@ const links = [
     to: '/requests/incoming',
     badge: 'Шинэ',
   },
+  {
+    label: 'Миний хүсэлт',
+    icon: 'i-heroicons-paper-airplane',
+    to: '/requests/my-requests/',
+  },
+]
+
+const adminLinks = [
   {
     label: 'Хэрэглэгчид',
     icon: 'i-heroicons-users',
@@ -26,6 +42,11 @@ const links = [
     to: '/organizations', // Шилжих зам
   },
 ]
+
+const links = computed(() => {
+  if (loggedUser.value?.role === 'ADMIN') return [...userLinks, ...adminLinks]
+  return [...userLinks]
+})
 
 // Доод талын цэсний сонголтууд
 const userDropdownItems = ref<DropdownMenuItem[][]>([
@@ -77,15 +98,15 @@ const userDropdownItems = ref<DropdownMenuItem[][]>([
             <div class="flex items-center gap-3 px-4 py-3">
               <UAvatar :src="user.avatar" :alt="user.name" size="sm" />
 
-              <div class="flex flex-col">
-                <span
-                  class="text-sm font-semibold text-gray-900 dark:text-white"
+              <div class="flex-1 min-w-0">
+                <p
+                  class="text-sm font-medium text-gray-900 dark:text-white truncate group-hover:text-primary-600"
                 >
-                  {{ user.name }}
-                </span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ user.email }}
-                </span>
+                  {{ loggedUser?.username || user?.name || 'Хэрэглэгч' }}
+                </p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  {{ loggedUser?.email || user?.email }}
+                </p>
               </div>
             </div>
           </UDropdownMenu>

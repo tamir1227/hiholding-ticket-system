@@ -318,12 +318,6 @@ watch(selectedCompany, (newVal) => {
             </UBadge>
           </span>
         </div>
-
-        <!-- Debug info -->
-        <div class="text-xs text-gray-500 space-y-1">
-          <p>Selected Company: {{ selectedCompany || 'none' }}</p>
-          <p>Company Options: {{ companyOptions.join(', ') }}</p>
-        </div>
       </div>
     </UCard>
 

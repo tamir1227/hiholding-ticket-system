@@ -7,9 +7,14 @@ definePageMeta({
 })
 
 const toast = useToast()
-const router = useRouter()
+// const router = useRouter() // navigateTo ашиглах тул router заавал шаардлагагүй ч байлгаж болно
 const loading = ref(false)
 const showPassword = ref(false)
+
+// 1. Нэвтэрсэн хэрэглэгчийн мэдээллийг хадгалах Cookie
+const userCookie = useCookie('user-data', {
+  maxAge: 60 * 60 * 24, // 24 цаг хадгална
+})
 
 const schema = z.object({
   phone: z
@@ -26,42 +31,54 @@ const state = reactive({
   password: '',
 })
 
+// 2. ҮНДСЭН НЭВТРЭХ ЛОГИК
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   loading.value = true
+
   try {
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    toast.add({ title: 'Амжилттай нэвтэрлээ', color: 'success' })
-    router.push('/')
-  } catch (error) {
+    // Backend API (Port 5001) руу хүсэлт илгээх
+    const response: any = await $fetch('http://localhost:5001/api/login', {
+      method: 'POST',
+      body: {
+        username: event.data.phone, // Backend 'username' гэж хүлээж авч байгаа бол
+        password: event.data.password,
+      },
+    })
+
+    // Амжилттай болсон эсэхийг шалгах
+    if (response.success) {
+      const user = response.user
+
+      // Cookie-д мэдээллээ хадгалах
+      userCookie.value = user
+
+      toast.add({ title: 'Амжилттай нэвтэрлээ', color: 'success' })
+
+      // 3. ROLE (ЭРХ)-ийг шалгаж чиглүүлэх
+      if (user.role === 'ADMIN') {
+        // Хэрэв ADMIN бол -> Админ самбар руу
+        await navigateTo('/')
+      } else {
+        // Хэрэв USER бол -> Энгийн нүүр хуудас руу
+        await navigateTo('/')
+      }
+    } else {
+      throw new Error(response.message || 'Нэвтрэхэд алдаа гарлаа')
+    }
+  } catch (error: any) {
     console.error(error)
+
+    // Алдааны мессеж харуулах
+    const errorMessage =
+      error.data?.message || error.message || 'Сервертэй холбогдож чадсангүй.'
+
+    toast.add({
+      title: 'Алдаа',
+      description: errorMessage,
+      color: 'error', // 'error' биш 'red' гэж бичвэл NuxtUI дээр найдвартай улаан гарна
+    })
   } finally {
     loading.value = false
-  }
-}
-
-const handleLogin = async (event: FormSubmitEvent<LoginForm>) => {
-  try {
-    if (event.data.phone !== '86614686' || event.data.password !== '12345678') {
-      toast.add({
-        title: 'Алдаа гарлаа',
-        description: 'Утасны дугаар эсвэл нууц үг буруу байна',
-        color: 'error',
-      })
-      return
-    }
-    await login({ name: 'Бүртгэл', phone: event.data.phone, role: 'admin' })
-    toast.add({
-      title: 'Амжилттай',
-      description: 'Та амжилттай нэвтэрлээ',
-      color: 'success',
-    })
-    await navigateTo('/', { replace: true })
-  } catch (error: any) {
-    toast.add({
-      title: 'Алдаа гарлаа',
-      description: error?.message || 'Нэвтрэх үед алдаа гарлаа',
-      color: 'error',
-    })
   }
 }
 </script>
