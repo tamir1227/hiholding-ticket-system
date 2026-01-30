@@ -150,7 +150,7 @@ const onSubmit = async () => {
     <UForm :state="state" :schema="schema" @submit="onSubmit">
       <UCard class="overflow-hidden ring-1 ring-gray-200 shadow-sm">
         <div
-          class="bg-gray-50/50 border-b border-gray-100 p-4 flex items-center justify-between"
+          class="border-b border-gray-100 p-4 flex items-center justify-between"
         >
           <div class="flex items-center gap-3">
             <UAvatar
@@ -160,7 +160,7 @@ const onSubmit = async () => {
               class="bg-primary-100 text-primary-700 ring-2 ring-white"
             />
             <div class="flex flex-col">
-              <span class="font-bold text-gray-900 text-sm">{{
+              <span class="font-bold text-gray-500 text-sm">{{
                 currentUser.name
               }}</span>
               <span class="text-gray-500 text-xs">{{ currentUser.email }}</span>
@@ -256,7 +256,7 @@ const onSubmit = async () => {
         </div>
 
         <template #footer>
-          <div class="flex items-center justify-end gap-3 p-4 bg-gray-50/50">
+          <div class="flex items-center justify-end gap-3 p-4">
             <UButton color="neutral" variant="ghost" @click="onCancel"
               >Болих</UButton
             >

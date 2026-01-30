@@ -84,7 +84,7 @@ const userDropdownItems = ref<DropdownMenuItem[][]>([
       <div class="p-4 flex flex-col h-full">
         <div class="mb-8 px-2 flex items-center gap-2 font-bold text-primary">
           <UIcon name="i-heroicons-computer-desktop" class="w-6 h-6" />
-          <span>Admin System</span>
+          <span>Ticket System</span>
         </div>
 
         <UNavigationMenu :items="links" orientation="vertical" class="flex-1" />

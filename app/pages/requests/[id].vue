@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+// ... (Бусад бүх TYPES болон DATA хэсэг өмнөхтэй ижил хэвээр үлдэнэ) ...
+// ... (Энд өөрчлөлт ороогүй тул давхардуулж бичсэнгүй) ...
+
 // 1. TYPES
 type RequestStatus = 'Pending' | 'Approved' | 'Rejected'
 
@@ -32,6 +35,13 @@ interface TicketMessage {
   }
 }
 
+interface User {
+  id: number
+  name: string
+  email: string
+  department?: string
+}
+
 // 2. ROUTING & DATA
 const route = useRoute()
 const router = useRouter()
@@ -58,9 +68,24 @@ const requestDatabase = ref<RequestInfo[]>([
   },
 ])
 
+// Available users to transfer to
+const availableUsers = ref<User[]>([
+  { id: 1, name: 'Дорж', email: 'dorj@admin.mn', department: 'Support Team' },
+  { id: 2, name: 'Болд', email: 'bold@admin.mn', department: 'Technical Team' },
+  {
+    id: 3,
+    name: 'Оюунаа',
+    email: 'oyunaa@admin.mn',
+    department: 'Support Team',
+  },
+  { id: 4, name: 'Төмөр', email: 'tumor@admin.mn', department: 'Management' },
+])
+
 // 3. MODAL STATES
 const isApproveModalOpen = ref(false)
 const isRejectModalOpen = ref(false)
+const isTransferModalOpen = ref(false)
+const selectedUser = ref<User | null>(null)
 
 // 4. COMPUTED & LOGIC
 const currentRequest = computed(() => {
@@ -179,8 +204,6 @@ const sendReply = () => {
 const handleApprove = () => {
   if (currentRequest.value) {
     currentRequest.value.status = 'Approved'
-
-    // Add system message
     messages.value.push({
       id: Date.now(),
       author: 'Admin Support',
@@ -198,8 +221,6 @@ const handleApprove = () => {
 const handleReject = () => {
   if (currentRequest.value) {
     currentRequest.value.status = 'Rejected'
-
-    // Add system message
     messages.value.push({
       id: Date.now(),
       author: 'Admin Support',
@@ -212,6 +233,23 @@ const handleReject = () => {
     })
   }
   isRejectModalOpen.value = false
+}
+
+const handleTransfer = () => {
+  if (currentRequest.value && selectedUser.value) {
+    messages.value.push({
+      id: Date.now(),
+      author: 'Admin Support',
+      role: 'Support Team',
+      initials: 'AD',
+      text: `Хүсэлтийг ${selectedUser.value.name} (${selectedUser.value.email}) руу шилжүүллээ.`,
+      time: new Date().toLocaleString(),
+      isSupport: true,
+      footer: 'Хүндэтгэсэн, Support Team',
+    })
+    selectedUser.value = null
+    isTransferModalOpen.value = false
+  }
 }
 </script>
 
@@ -253,7 +291,7 @@ const handleReject = () => {
                 <span class="text-gray-300 mx-1">|</span>
                 <UIcon name="i-heroicons-envelope" class="w-4 h-4" />
                 <span>{{ currentRequest.email }}</span>
-                <UIcon name="i-heroicons-company" class="w-4 h-4" />
+                <UIcon name="i-heroicons-building-office" class="w-4 h-4" />
                 <span> {{ currentRequest.Company }}</span>
               </div>
             </div>
@@ -268,6 +306,15 @@ const handleReject = () => {
               icon="i-heroicons-check"
               @click="isApproveModalOpen = true"
               >Зөвшөөрөх</UButton
+            >
+            <UButton
+              v-if="currentRequest.status === 'Pending'"
+              color="primary"
+              variant="soft"
+              size="sm"
+              icon="i-heroicons-arrow-path"
+              @click="isTransferModalOpen = true"
+              >Шилжүүлэх</UButton
             >
             <UButton
               v-if="currentRequest.status === 'Pending'"
@@ -316,7 +363,6 @@ const handleReject = () => {
                 item.author
               }}</span>
             </div>
-
             <div
               :class="[
                 'rounded-2xl p-4 text-sm leading-relaxed shadow-sm',
@@ -326,7 +372,6 @@ const handleReject = () => {
               ]"
             >
               <p class="whitespace-pre-wrap">{{ item.text }}</p>
-
               <div
                 v-if="item.file"
                 class="mt-3 pt-3 border-t border-white/20 dark:border-gray-600/50"
@@ -362,7 +407,6 @@ const handleReject = () => {
                   </div>
                 </div>
               </div>
-
               <p
                 v-if="item.footer"
                 class="mt-2 text-[10px] opacity-70 font-medium"
@@ -394,7 +438,6 @@ const handleReject = () => {
               @click="selectedFile = null"
             />
           </div>
-
           <div class="flex gap-4">
             <UButton
               icon="i-heroicons-paper-clip"
@@ -410,7 +453,6 @@ const handleReject = () => {
               class="hidden"
               @change="handleFileSelect"
             />
-
             <UTextarea
               v-model="replyText"
               placeholder="Хариу бичих..."
@@ -421,7 +463,6 @@ const handleReject = () => {
               :ui="{ root: 'w-full' }"
               @keydown.enter.exact.prevent="sendReply"
             />
-
             <UButton
               icon="i-heroicons-paper-airplane"
               color="primary"
@@ -451,7 +492,6 @@ const handleReject = () => {
           </p>
         </div>
       </template>
-
       <template #footer>
         <div class="flex w-full justify-center gap-3">
           <UButton
@@ -483,7 +523,6 @@ const handleReject = () => {
           </p>
         </div>
       </template>
-
       <template #footer>
         <div class="flex w-full justify-center gap-3">
           <UButton
@@ -497,6 +536,97 @@ const handleReject = () => {
             icon="i-heroicons-x-mark"
             label="Цуцлах"
             @click="handleReject"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="isTransferModalOpen"
+      title="Хүсэлт шилжүүлэх"
+      :ui="{ width: 'sm:max-w-md' }"
+    >
+      <template #body>
+        <div class="p-6">
+          <div class="text-center mb-6">
+            <UIcon
+              name="i-heroicons-arrow-path"
+              class="w-12 h-12 text-primary-500 mx-auto mb-4"
+            />
+            <p class="text-gray-700 dark:text-gray-300">
+              <strong>{{ currentRequest?.user }}</strong
+              >-ийн хүсэлтийг хэнд шилжүүлэх вэ?
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <h3
+              class="text-sm font-medium text-gray-700 dark:text-gray-200 mb-2"
+            >
+              Хэрэглэгч сонгох
+            </h3>
+            <div class="space-y-3">
+              <div
+                v-for="user in availableUsers"
+                :key="user.id"
+                @click="selectedUser = user"
+                class="relative flex items-center p-4 cursor-pointer rounded-lg border transition-all duration-200"
+                :class="
+                  selectedUser?.id === user.id
+                    ? 'border-primary-500 bg-primary-50/50 dark:bg-primary-900/10 ring-1 ring-primary-500'
+                    : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800'
+                "
+              >
+                <div class="flex items-center h-5">
+                  <div
+                    class="w-5 h-5 rounded-full border flex items-center justify-center transition-colors"
+                    :class="
+                      selectedUser?.id === user.id
+                        ? 'border-primary-500'
+                        : 'border-gray-400 dark:border-gray-500'
+                    "
+                  >
+                    <div
+                      v-if="selectedUser?.id === user.id"
+                      class="w-2.5 h-2.5 rounded-full bg-primary-500"
+                    />
+                  </div>
+                </div>
+
+                <div class="ml-3 flex flex-col">
+                  <span
+                    class="block text-sm font-bold text-gray-900 dark:text-white"
+                  >
+                    {{ user.name }}
+                  </span>
+                  <span class="block text-xs text-gray-500 dark:text-gray-400">
+                    {{ user.email }}
+                    <span v-if="user.department" class="opacity-75">
+                      • {{ user.department }}</span
+                    >
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full justify-between items-center px-2">
+          <UButton
+            color="white"
+            variant="ghost"
+            label="Буцах"
+            class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            @click="isTransferModalOpen = false"
+          />
+          <UButton
+            color="success"
+            icon="i-heroicons-arrow-path"
+            label="Шилжүүлэх"
+            :disabled="!selectedUser"
+            @click="handleTransfer"
           />
         </div>
       </template>

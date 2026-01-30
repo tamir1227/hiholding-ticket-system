@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import type { Row, TableColumn } from '@nuxt/ui'
 
-// Toast ашиглах (Мэдэгдэл харуулах)
 const toast = useToast()
 
-// 1. COMPOSABLE ДУУДАХ
-const { companies } = useCompanies()
+// --- ӨӨРЧЛӨЛТ 1: refresh-ийг энд дуудаж оруулж ирлээ ---
+const { companies, refresh } = useCompanies()
 
 const isOpen = ref(false)
 const isEditOpen = ref(false)
 const isDeleteOpen = ref(false)
 
-// Define user type
+// --- ӨӨРЧЛӨЛТ 2: Модаль нээгдэх үед датаг шинэчлэх watch ---
+watch(isOpen, async (newValue) => {
+  if (newValue) {
+    // Цонх нээгдэхэд компани болон түүний доторх хэлтсүүдийг шинээр татна
+    await refresh()
+  }
+})
+
+// TYPE ШИНЭЧЛЭХ: Department нэмэх
 type User = {
   id: number
   name: string
@@ -20,16 +27,17 @@ type User = {
   phone?: string
   password?: string
   company?: string
+  department?: string
 }
 
-// Table columns
+// TABLE COLUMNS: Department багана нэмэх
 const columns: TableColumn<User>[] = [
   { accessorKey: 'role', header: 'Эрх' },
   { accessorKey: 'name', header: 'Нэр' },
   { accessorKey: 'email', header: 'И-мэйл' },
   { accessorKey: 'phone', header: 'Утас' },
-  { accessorKey: 'password', header: 'Нууц үг' },
   { accessorKey: 'company', header: 'Компани' },
+  { accessorKey: 'department', header: 'Хэлтэс' },
   {
     id: 'actions',
     header: '',
@@ -41,7 +49,7 @@ const columns: TableColumn<User>[] = [
   },
 ]
 
-// User data (Жишээ өгөгдөл)
+// Жишээ өгөгдөл
 const users = ref<User[]>([
   {
     id: 1,
@@ -49,6 +57,7 @@ const users = ref<User[]>([
     email: 'admin@zeroone.mn',
     role: 'Admin',
     company: 'Zero-One',
+    department: 'IT',
     password: 'securepassword',
   },
   {
@@ -57,16 +66,33 @@ const users = ref<User[]>([
     email: 'dorj@example.com',
     role: 'User',
     company: 'HiBox',
+    department: 'Sales',
     password: 'userpassword',
   },
 ])
 
-// 2. COMPANY OPTIONS - console.log нэмэж шалгаарай
+// Company Options (Нэрсээр нь авах)
 const companyOptions = computed(() => {
-  const options = companies.value.map((c) => c.name)
-  console.log('Company Options:', options) // Debug
-  console.log('Companies:', companies.value) // Debug
-  return options
+  return companies.value?.map((c: any) => c.name) || []
+})
+
+const newUserDepartmentOptions = computed(() => {
+  if (!newUser.value.company) return []
+
+  const selectedComp = companies.value?.find(
+    (c: any) => c.name === newUser.value.company,
+  )
+
+  return selectedComp?.department?.map((d: any) => d.name) || []
+})
+
+// LOGIC: Засах үед Хэлтэс шүүх
+const editUserDepartmentOptions = computed(() => {
+  if (!editUser.value?.company) return []
+  const selectedComp = companies.value.find(
+    (c: any) => c.name === editUser.value?.company,
+  )
+  return selectedComp?.department?.map((d: any) => d.name) || []
 })
 
 const roleOptions = ref(['Admin', 'User'])
@@ -76,7 +102,7 @@ const searchQuery = ref('')
 const selectedRole = ref<string | undefined>(undefined)
 const selectedCompany = ref<string | undefined>(undefined)
 
-// Filtered users computed property - console.log нэмсэн
+// Filtered users
 const filteredUsers = computed(() => {
   let filtered = users.value
 
@@ -92,16 +118,7 @@ const filteredUsers = computed(() => {
     filtered = filtered.filter((user) => user.role === selectedRole.value)
   }
   if (selectedCompany.value) {
-    console.log('Filtering by company:', selectedCompany.value) // Debug
-    filtered = filtered.filter((user) => {
-      console.log(
-        'User company:',
-        user.company,
-        'Selected:',
-        selectedCompany.value,
-      ) // Debug
-      return user.company === selectedCompany.value
-    })
+    filtered = filtered.filter((user) => user.company === selectedCompany.value)
   }
 
   return filtered
@@ -125,9 +142,17 @@ const newUser = ref({
   phone: '',
   password: '',
   company: '',
+  department: '',
 })
 
-// Засах болон Устгах state
+// Watcher: Компани солигдоход department-г цэвэрлэх (reset)
+watch(
+  () => newUser.value.company,
+  () => {
+    newUser.value.department = ''
+  },
+)
+
 const editUser = ref<User | null>(null)
 const deleteUser = ref<User | null>(null)
 
@@ -138,7 +163,6 @@ const saveUser = () => {
     return
   }
 
-  // Давхцахгүй ID үүсгэх
   const newId =
     users.value.length > 0 ? Math.max(...users.value.map((u) => u.id)) + 1 : 1
 
@@ -157,6 +181,7 @@ const saveUser = () => {
     phone: '',
     password: '',
     company: '',
+    department: '',
   }
 
   toast.add({ title: 'Амжилттай нэмэгдлээ', color: 'success' })
@@ -212,7 +237,6 @@ const confirmDelete = () => {
   deleteUser.value = null
 }
 
-// Dropdown цэсний тохиргоо
 const items = (row: Row<User>) => [
   [
     {
@@ -230,11 +254,6 @@ const items = (row: Row<User>) => [
     },
   ],
 ]
-
-// Watch selectedCompany for debugging
-watch(selectedCompany, (newVal) => {
-  console.log('Selected Company Changed:', newVal)
-})
 </script>
 
 <template>
@@ -285,12 +304,7 @@ watch(selectedCompany, (newVal) => {
             placeholder="Эрхээр шүүх"
             size="md"
             nullable
-          >
-            <template #default>
-              <span v-if="selectedRole">{{ selectedRole }}</span>
-              <span v-else class="text-muted">Эрхээр шүүх</span>
-            </template>
-          </USelectMenu>
+          />
 
           <USelectMenu
             v-model="selectedCompany"
@@ -298,12 +312,7 @@ watch(selectedCompany, (newVal) => {
             placeholder="Компаниар шүүх"
             size="md"
             nullable
-          >
-            <template #default>
-              <span v-if="selectedCompany">{{ selectedCompany }}</span>
-              <span v-else class="text-muted">Компаниар шүүх</span>
-            </template>
-          </USelectMenu>
+          />
         </div>
 
         <div class="flex items-center justify-between text-sm text-muted">
@@ -331,6 +340,17 @@ watch(selectedCompany, (newVal) => {
             {{ row.original.role }}
           </UBadge>
         </template>
+
+        <template #department-cell="{ row }">
+          <span
+            v-if="row.original.department"
+            class="text-gray-600 dark:text-gray-300"
+          >
+            {{ row.original.department }}
+          </span>
+          <span v-else class="text-gray-400 italic">-</span>
+        </template>
+
         <template #actions-cell="{ row }">
           <UDropdownMenu :items="items(row)">
             <UButton
@@ -348,9 +368,6 @@ watch(selectedCompany, (newVal) => {
               class="size-12 text-muted mb-4"
             />
             <p class="text-sm font-medium text-default">Хэрэглэгч олдсонгүй</p>
-            <p class="text-sm text-muted mt-1">
-              Шүүлтийн нөхцөлөө өөрчилж үзнэ үү
-            </p>
             <UButton
               v-if="hasActiveFilters"
               label="Шүүлтүүрийг цэвэрлэх"
@@ -364,7 +381,6 @@ watch(selectedCompany, (newVal) => {
       </UTable>
     </UCard>
 
-    <!-- Create Slideover -->
     <USlideover v-model:open="isOpen" title="Шинэ хэрэглэгч бүртгэх">
       <template #body>
         <form
@@ -388,7 +404,6 @@ watch(selectedCompany, (newVal) => {
           <UFormField label="Бүтэн нэр" required>
             <UInput
               v-model="newUser.name"
-              name="new_user_full_name_xy"
               placeholder="Нэрээ оруулна уу"
               icon="i-heroicons-user"
               class="w-full"
@@ -399,7 +414,6 @@ watch(selectedCompany, (newVal) => {
             <UInput
               v-model="newUser.email"
               type="email"
-              name="new_user_email_address_xy"
               placeholder="email@example.com"
               icon="i-heroicons-envelope"
               class="w-full"
@@ -410,11 +424,9 @@ watch(selectedCompany, (newVal) => {
             <UInput
               v-model="newUser.phone"
               type="tel"
-              name="user_phone_number"
               placeholder="9911xxxx"
               icon="i-heroicons-phone"
               class="w-full"
-              autocomplete="off"
             />
           </UFormField>
 
@@ -422,7 +434,6 @@ watch(selectedCompany, (newVal) => {
             <UInput
               v-model="newUser.password"
               type="password"
-              name="new_user_password"
               placeholder="******"
               icon="i-heroicons-lock-closed"
               class="w-full"
@@ -438,14 +449,33 @@ watch(selectedCompany, (newVal) => {
             />
           </UFormField>
 
-          <UFormField label="Компани">
-            <USelectMenu
-              v-model="newUser.company"
-              :items="companyOptions"
-              placeholder="Компани сонгох"
-              class="w-full"
-            />
-          </UFormField>
+          <div class="grid grid-cols-1 gap-5">
+            <UFormField label="Компани">
+              <USelectMenu
+                v-model="newUser.company"
+                :items="companyOptions"
+                placeholder="Компани сонгох"
+                class="w-full"
+                searchable
+              />
+            </UFormField>
+
+            <UFormField name="department" label="Хэлтэс">
+              <USelectMenu
+                v-model="newUser.department"
+                :items="newUserDepartmentOptions"
+                placeholder="Хэлтэс сонгох"
+                icon="i-heroicons-building-office-2"
+                class="w-full"
+              >
+                <template #empty>
+                  <span class="text-sm text-gray-500 p-2"
+                    >Хэлтэс байхгүй байна</span
+                  >
+                </template>
+              </USelectMenu>
+            </UFormField>
+          </div>
         </form>
       </template>
 
@@ -462,7 +492,6 @@ watch(selectedCompany, (newVal) => {
       </template>
     </USlideover>
 
-    <!-- Edit Modal -->
     <UModal v-model:open="isEditOpen" title="Хэрэглэгч засах">
       <template #body>
         <form
@@ -526,6 +555,15 @@ watch(selectedCompany, (newVal) => {
               class="w-full"
             />
           </UFormField>
+
+          <UFormField v-if="editUser.company" label="Хэлтэс">
+            <USelectMenu
+              v-model="editUser.department"
+              :items="editUserDepartmentOptions"
+              placeholder="Хэлтэс сонгох"
+              class="w-full"
+            />
+          </UFormField>
         </form>
       </template>
 
@@ -542,7 +580,6 @@ watch(selectedCompany, (newVal) => {
       </template>
     </UModal>
 
-    <!-- Delete Confirmation Modal -->
     <UModal v-model:open="isDeleteOpen" title="Хэрэглэгч устгах">
       <template #body>
         <div class="space-y-4">
